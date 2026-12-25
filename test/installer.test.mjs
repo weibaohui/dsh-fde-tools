@@ -96,6 +96,13 @@ test('PACK 清单：19 个成员、名字唯一、range 形如 ^x.y.z、user-man
   }
 })
 
+test('PACK：dsh-context 固定在兼容 dsh 0.3.0-rc.4 的 0.99.x', () => {
+  const ctx = installer.PACK.find((p) => p.name === 'dsh-context')
+  assert.ok(ctx)
+  // 0.100.0 的 engines.dsh 要求 >=0.3.0-rc.5，不兼容本轮基线 0.3.0-rc.4；^0.99.1 不会解析到 0.100.0。
+  assert.equal(ctx.range, '^0.99.1')
+})
+
 test('findProfile：扫描临时 DSH_HOME，link 安装（realpath 与自身一致）优先', (t) => {
   const dir = tmp(t)
   const plain = makeProfile(dir, { name: 'plain' })
