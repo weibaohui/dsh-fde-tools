@@ -37,43 +37,41 @@ function sendAuthError(res, status, error) {
 }
 
 function resolvePermissionRejection(ctx, req, hasPeerArg, peer) {
-  if (hasPeerArg) {
-    if (peer === null || typeof peer !== 'object') {
-      return { status: 403, error: 'forbidden: authenticated peer required' }
-    }
-    const principal = peer.principal
-    if (principal === null || typeof principal !== 'object' || principal.kind !== 'owner') {
-      return { status: 403, error: 'forbidden: owner access required' }
-    }
-    if (peer.signal !== undefined && peer.signal !== null && peer.signal.aborted === true) {
-      return { status: 401, error: 'unauthorized: peer is no longer active' }
-    }
-    return undefined
-  }
-  let connection
+  // 宿主对象上的任何 getter（connection / requestRejection / admit / peer.principal
+  // / peer.signal）抛错或 requestRejection 调用抛错，一律 fail-closed 403 JSON。
   try {
-    connection = ctx.connection
+    if (hasPeerArg) {
+      if (peer === null || typeof peer !== 'object') {
+        return { status: 403, error: 'forbidden: authenticated peer required' }
+      }
+      const principal = peer.principal
+      if (principal === null || typeof principal !== 'object' || principal.kind !== 'owner') {
+        return { status: 403, error: 'forbidden: owner access required' }
+      }
+      const signal = peer.signal
+      if (signal !== undefined && signal !== null && signal.aborted === true) {
+        return { status: 401, error: 'unauthorized: peer is no longer active' }
+      }
+      return undefined
+    }
+    const connection = ctx.connection
+    if (connection === undefined || connection === null) return undefined
+    const requestRejection = connection.requestRejection
+    if (typeof requestRejection !== 'function') {
+      // 只有 admit() 的过渡宿主本应经 webServer 传入 peer；没有 peer 就 fail-closed。
+      // 两者都没有的更早宿主没有鉴权栅栏，保持放行。
+      if (typeof connection.admit === 'function') {
+        return { status: 403, error: 'forbidden: authenticated peer required' }
+      }
+      return undefined
+    }
+    const rejection = requestRejection.call(connection, req)
+    if (rejection === undefined || rejection === null) return undefined
+    const status = normalizeAuthStatus(rejection)
+    return { status, error: authErrorMessage(status) }
   } catch {
     return { status: 403, error: 'forbidden: connection trust check failed' }
   }
-  if (connection === undefined || connection === null) return undefined
-  if (typeof connection.requestRejection !== 'function') {
-    // 只有 admit() 的过渡宿主本应经 webServer 传入 peer；没有 peer 就 fail-closed。
-    // 两者都没有的更早宿主没有鉴权栅栏，保持放行。
-    if (typeof connection.admit === 'function') {
-      return { status: 403, error: 'forbidden: authenticated peer required' }
-    }
-    return undefined
-  }
-  let rejection
-  try {
-    rejection = connection.requestRejection(req)
-  } catch {
-    return { status: 403, error: 'forbidden: connection trust check failed' }
-  }
-  if (rejection === undefined || rejection === null) return undefined
-  const status = normalizeAuthStatus(rejection)
-  return { status, error: authErrorMessage(status) }
 }
 
 module.exports = {

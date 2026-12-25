@@ -180,6 +180,31 @@ test('新宿主：connection getter 抛错也不影响 owner peer 放行', async
   }
 })
 
+test('新宿主：peer.principal / peer.signal getter 抛错时 fail-closed 403 JSON', async () => {
+  const env = makeHarness({ mode: 'new' })
+  try {
+    const badPrincipal = {}
+    Object.defineProperty(badPrincipal, 'principal', {
+      enumerable: true,
+      get() { throw new Error('principal getter exploded') },
+    })
+    const badSignal = { principal: { kind: 'owner' } }
+    Object.defineProperty(badSignal, 'signal', {
+      enumerable: true,
+      get() { throw new Error('signal getter exploded') },
+    })
+    for (const peer of [badPrincipal, badSignal]) {
+      assertJsonError(
+        await call(env.route, '/dsh-fde-tools/api/status', { mode: 'new', peer }),
+        403,
+        /trust check failed/i,
+      )
+    }
+  } finally {
+    env.dispose()
+  }
+})
+
 test('旧宿主：requestRejection 状态码保留且拒绝返回非空 JSON', async () => {
   for (const status of [401, 403, 503]) {
     const env = makeHarness({ rejection: status })
@@ -258,5 +283,31 @@ test('旧宿主：connection 访问抛错或 requestRejection 抛错时 fail-clo
     )
   } finally {
     admitOnly.dispose()
+  }
+
+  const throwingMember = makeHarness({
+    connection: { get requestRejection() { throw new Error('requestRejection getter exploded') } },
+  })
+  try {
+    assertJsonError(
+      await call(throwingMember.route, '/dsh-fde-tools/api/status'),
+      403,
+      /trust check failed/i,
+    )
+  } finally {
+    throwingMember.dispose()
+  }
+
+  const throwingAdmit = makeHarness({
+    connection: { requestRejection: undefined, get admit() { throw new Error('admit getter exploded') } },
+  })
+  try {
+    assertJsonError(
+      await call(throwingAdmit.route, '/dsh-fde-tools/api/status'),
+      403,
+      /trust check failed/i,
+    )
+  } finally {
+    throwingAdmit.dispose()
   }
 })

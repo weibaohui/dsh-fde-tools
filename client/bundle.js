@@ -105,7 +105,9 @@ window.__ModuleLoader__.load({
 
       const refresh = React.useCallback(async () => {
         const d = await fetch(`${API}/status`).then(readJson).catch(() => null)
-        if (d) setSt(d)
+        // 鉴权拒绝等错误响应是 { error }、没有 pack；直接 setSt 会让下面 st.pack.filter 抛 TypeError。
+        if (d && Array.isArray(d.pack)) setSt(d)
+        else if (d && d.error) showToast(d.error)
         return d
       }, [])
 
