@@ -86,9 +86,9 @@ MIT
 
 | 插件版本 | 适配 dsh 版本 | 备注 |
 |---------|--------------|------|
-| 0.4.0 | 0.3.0-rc.4 | 当前版本（2026-12-25 实测）；适配 DSH 0.3 宿主鉴权契约：新宿主 `auth: 'required'` + owner peer，旧宿主保留 `requestRejection` 回退，拒绝统一返回非空 JSON；已适配 0.3 的成员 range 同步到兼容版本（fix #1） |
+| 0.4.0 | 0.3.0-rc.4 | 当前版本（2026-12-25 实测）；适配 DSH 0.3 宿主鉴权契约：新宿主 `auth: 'required'` + owner peer，旧宿主保留 `requestRejection` 回退；进入插件 handler 后的鉴权拒绝返回非空 JSON（新宿主进入 handler 前的准入失败由宿主直接返回纯文本 401/403，不归插件控制）；已适配 0.3 的成员 range 同步到兼容版本（fix #1） |
 | 0.3.2 | 0.1.7-rc.2 | 已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
 | 0.3.5 | 0.1.7-rc.2 | 已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
-| 0.3.6 | 0.1.7-rc.2 | 当前版本，已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
+| 0.3.6 | 0.1.7-rc.2 | 已在 @deepseek-ai/dsh@0.1.7-rc.2 下验证运行 |
 
 > **发版约定**：每次发布新版本时，请在上表追加一行，记录该插件版本实际验证所用的 `@deepseek-ai/dsh` 版本。`package.json` 的 `engines.dsh` 声明最低支持版本；本表记录实际验证版本，二者配合使用。
