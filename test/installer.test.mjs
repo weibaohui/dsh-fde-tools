@@ -269,7 +269,8 @@ test('install：pnpm 拦构建脚本 → 自动写 allowBuilds 并重试成功',
   assert.equal(addCalls, 2, '应重试一次 add')
   const ws = readFileSync(join(profileDir, 'pnpm-workspace.yaml'), 'utf8')
   assert.match(ws, /allowBuilds:\n  better-sqlite3@11\.10\.0: true\n/)
-  assert.equal(readManifest(profileDir).dependencies['@weibaohui/dsh-kb'], '^0.7.2')
+  const kbRange = installer.PACK.find((p) => p.name === '@weibaohui/dsh-kb').range
+  assert.equal(readManifest(profileDir).dependencies['@weibaohui/dsh-kb'], kbRange)
 })
 
 test('parseIgnoredBuilds / ensureAllowBuilds：多包解析与既有段去重', (t) => {
